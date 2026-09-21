@@ -8,6 +8,8 @@ interface DetermineURLs {
     apps_script_host_url: string;
 }
 
+const GATEWAY_ERRORS = [502, 503, 504, 530];
+
 class RootHandler implements Handler {
     async handle(request: Request, env: Env): Promise<Response> {
         console.log(`[RootHandler] - Handling request`);
@@ -30,6 +32,7 @@ class RootHandler implements Handler {
 
         const urlConfig = await this.determineURLs(env);
         const urlsToTry = [urlConfig.host_url, urlConfig.apps_script_host_url].filter(Boolean) as string[];
+        console.log(`[Gateway] - urlsToTry: ${urlsToTry.join(' -> ')}`);
 
         body._gateaway = {
             headers: headers
@@ -49,15 +52,25 @@ class RootHandler implements Handler {
                     requestHeaders['X-Auth-Token'] = env['host_request_token']
                 }
 
+                const isHost = url !== env['telegram_bot_gas_url']
+
                 response = await fetchWithTimeout(url, {
                     method: 'POST',
                     headers: requestHeaders,
                     body: JSON.stringify(body)
                 }, 30000);
 
-                const GATEWAY_ERRORS = [502, 503, 504, 530];
+                if (GATEWAY_ERRORS.includes(response.status) && isHost) {
+                    console.warn(`[Gateway] - Host responded ${response.status}. Retrying once...`);
+                    await response.body?.cancel(); // звільняємо тіло першої відповіді
+                    response = await fetchWithTimeout(url, {
+                        method: 'POST',
+                        headers: requestHeaders,
+                        body: JSON.stringify(body)
+                    }, 30000);
+                }
 
-                if (GATEWAY_ERRORS.includes(response.status) && url !== env['telegram_bot_gas_url']) {
+                if (GATEWAY_ERRORS.includes(response.status) && isHost) {
                     console.error(`[Gateway] - Server is OFFLINE or Tunnel dead. Status: ${response.status}. Switch to GAS url...`);
                     continue;
                 }
@@ -90,12 +103,21 @@ class RootHandler implements Handler {
     private async determineURLs(env: Env): Promise<DetermineURLs> {
         const hostRaw = await env.KV_STORE.get(KVNamespaceKeys.HOST_PC);
         const host = hostRaw ? JSON.parse(hostRaw) as HostData : null;
-        const expirationTTL = Number(env['telegram_bot_host_ping_expiration_ttl'])
+        const ttlMs = Number(env['telegram_bot_host_ping_expiration_ttl']) * 1000;
+
+        if (!host) {
+            console.log(`[Gateway] - HOST_PC not found in KV`);
+        } else {
+            console.log(`[Gateway] - HOST_PC last_seen ${Date.now() - host.last_seen}ms ago, ttl ${ttlMs}ms`);
+        }
 
         const determineURLs: DetermineURLs = {
             apps_script_host_url: ""
         };
-        if (host && host.last_seen < Date.now() - expirationTTL) determineURLs.host_url = host.host_url;
+        if (host && Date.now() - host.last_seen < ttlMs) {
+            determineURLs.host_url = host.host_url;
+        }
+
         determineURLs.apps_script_host_url = env['telegram_bot_gas_url'];
 
         return determineURLs;
