@@ -65,7 +65,7 @@ describe('Lock Class', () => {
 });
 
 describe('Lock Integration (Worker Threads)', () => {
-    it('Should block the main thread until the worker releases the lock', (done) => {
+    it('Should block the main thread until the worker releases the lock', async () => {
         const workerScript = `
             const { parentPort, workerData } = require('worker_threads');
             const lockArray = new Int32Array(workerData.buffer);
@@ -93,19 +93,21 @@ describe('Lock Integration (Worker Threads)', () => {
             workerData: { buffer: rawBuffer }
         });
 
-        worker.on('message', (msg) => {
-            if (msg === 'LOCKED') {
-                const start = Date.now();
-                lock.waitLock(1000);
-                const elapsed = Date.now() - start;
+        try {
+            await new Promise<void>((resolve, reject) => {
+                worker.once('message', (msg) => msg === 'LOCKED' ? resolve() : reject(new Error(`unexpected: ${msg}`)));
+                worker.once('error', reject);
+            });
 
-                expect(elapsed).toBeGreaterThanOrEqual(150);
-                expect(lock.hasLock()).toBe(true);
+            const start = Date.now();
+            lock.waitLock(1000);
+            const elapsed = Date.now() - start;
 
-                lock.releaseLock();
-                worker.terminate();
-                done();
-            }
-        })
+            expect(elapsed).toBeGreaterThanOrEqual(150);
+            expect(lock.hasLock()).toBe(true);
+            lock.releaseLock();
+        } finally {
+            await worker.terminate();
+        }
     }, 5000);
 });

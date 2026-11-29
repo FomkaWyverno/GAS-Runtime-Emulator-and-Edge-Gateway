@@ -4,3 +4,5 @@ node_modules/**
 
 dotenv/config.json
 dotenv/credentials.json
+.idea/*
+.idea
