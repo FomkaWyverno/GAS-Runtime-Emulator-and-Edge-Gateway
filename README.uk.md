@@ -1,6 +1,8 @@
 # Google Apps Script Runtime Emulator & Edge Gateway
 
-Гібридне середовище виконання Google Apps Script (GAS) на Node.js / TypeScript. Проєкт поєднує локальну емуляцію синхронного API, та двосторонню синхронізацію з Google Sheets / MySQL та інтеграцію з Cloudflare для маршутизації Webhook-запитів. 
+[![English](https://img.shields.io/badge/lang-English-red.svg)](./README.md)
+
+Гібридне середовище виконання Google Apps Script (GAS) на Node.js / TypeScript. Проєкт поєднує локальну емуляцію синхронного API, двосторонню синхронізацію з Google Sheets / MySQL та інтеграцію з Cloudflare для маршрутизації Webhook-запитів.
 
 ## Проблема та рішення
 
@@ -8,27 +10,27 @@
 
 ## Детальний опис проблем
 
-Хмарне середовище Google Apps Script має серйозні обмеження для розробки
-- **Неможливість локально тестувати та CI/CD:** Код доводиться деплоїти в хмару Google при кожному білду, що суттєво уповільнює розробку.
-- **Жорстокі обмеження виконання:** Google має квоти на виконання скриптів, час виконання їх та кількість їх.
-- **Повільне виконаня коду**: Серидовище має **Cold Start** що займає 10-15 секунд перед першим запуском, всі подальші по при їх легкість виконуються в середньому за 3-7 секунди.
+Хмарне середовище Google Apps Script має серйозні обмеження для розробки:
+- **Неможливість локально тестувати та CI/CD:** Код доводиться деплоїти в хмару Google при кожному білді, що суттєво уповільнює розробку.
+- **Жорсткі обмеження виконання:** Google має квоти на виконання скриптів, час їхнього виконання та кількість викликів.
+- **Повільне виконання коду:** Середовище має **Cold Start**, що займає 10–15 секунд перед першим запуском, а всі подальші виклики навіть при своїй легкості виконуються в середньому за 3–7 секунд.
 
 ### Вирішення проблем
-1. **Локальна розорбка та дебаг:** Дозволяє виконувати, тестувати та дебажити GAS-скрипти на локальній машині (через Node.js) без постійного деплоїв у Google.
-2. **Синхронна емуляція GAS API:** Повна імітація специфічної синхроної поведінки Google Apps Script (наприклад `UrlFetchApp.fetch`, `CacheService`, `PropertiesService`) без необіхідності переписувати код під `async/wait`
-3. **Власна база даних:** Модуль `SpreadsheetApp` перенаправляє операції з таблицями у локальну MySQL БД з підтримкою транзакцій, що запезпечує миттєвий відгук і відсутність лімітів Google Sheets API.
+1. **Локальна розробка та дебаг:** Дозволяє виконувати, тестувати та дебажити GAS-скрипти на локальній машині (через Node.js) без постійних деплоїв у Google.
+2. **Синхронна емуляція GAS API:** Повна імітація специфічної синхронної поведінки Google Apps Script (наприклад, `UrlFetchApp.fetch`, `CacheService`, `PropertiesService`) без необхідності переписувати код під `async/await`.
+3. **Власна база даних:** Модуль `SpreadsheetApp` перенаправляє операції з таблицями у локальну MySQL БД з підтримкою транзакцій, що забезпечує миттєвий відгук і відсутність лімітів Google Sheets API.
 4. **Ізольоване виконання:** Підтримка запуску Google Script (JavaScript) коду у пісочниці (Node.js `vm`), що дозволяє безпечно виконувати зовнішній скрипт у локальному середовищі.
 5. **Гібридна маршрутизація (Cloudflare Tunnel):**
-  - Коли локальний ПК знаходиться в мережі, CloudflareWorker перенаправляє вхідні `Webhook-запити` на локальний Node.js оточення.
-  - Це дозволяє обходити хмарні ліміти GAS і виконувати обробку даних локально, зі значно швидшою роботою, ніж у GAS оточенні.
+  - Коли локальний ПК знаходиться в мережі, Cloudflare Worker перенаправляє вхідні `Webhook-запити` на локальне Node.js оточення.
+  - Це дозволяє обходити хмарні ліміти GAS і виконувати обробку даних локально зі значно швидшою роботою, ніж у GAS-оточенні.
 6. **Двостороння синхронізація (Google Sheets <-> MySQL):**
   - Робота з даними здійснюється через локальну MySQL БД для миттєвого відгуку.
-  - Реалізовано механізм синхронізації змін із реальними Google Spreasheets у фоновому режимі через `Google Sheets API`.
+  - Реалізовано механізм синхронізації змін із реальними Google Spreadsheets у фоновому режимі через `Google Sheets API`.
 
 ### Як це працює? Приклад використання:
-* **Коли ПК увімкнений:** Cloudflare тунелює вхідні Webhook-запити від Telegram безпосередньо на локальний Node.js сервер. Бот відповідає **миттєво**, а дані зберігаються у локальній БД та поступово по черзі надходять зміни до `Google Sheets API` у фоновому режимі.
+* **Коли ПК увімкнений:** Cloudflare тунелює вхідні Webhook-запити від Telegram безпосередньо на локальний Node.js сервер. Бот відповідає **миттєво**, а дані зберігаються у локальній БД та поступово по черзі надходять до `Google Sheets API` у фоновому режимі.
 * **Коли ПК вимкнений:** Запити автоматично приймаються хмарою Google Apps Script. Бот продовжує працювати без зупинки 24/7, використовуючи синхронізовані дані з Google Sheets як базу даних.
-* **Двостороння синхронізація:** Дані між MySQL та Google Sheets синхронізуються, що запезпечує актуальність стану бота в обох середовищах.
+* **Двостороння синхронізація:** Дані між MySQL та Google Sheets синхронізуються, що забезпечує актуальність стану бота в обох середовищах.
 
 ---
 ## Схема архітектури
@@ -179,7 +181,7 @@
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>getScriptCache()</code></td>
       <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-      <td style="padding: 10px; border: 1px solid #ddd;">Повертає інстанс кешу. Реалізовано як Singleton у межах життєвого циклу䔋 емулятора.</td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Повертає інстанс кешу. Реалізовано як Singleton у межах життєвого циклу емулятора.</td>
     </tr>
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>get(key)</code> / <code>getAll(keys)</code></td>
@@ -285,7 +287,6 @@
         Повна колекція з 8 оригінальних перевантажень GAS. Створює новий аркуш, автоматично посуваючи індекси існуючих.
       </td>
     </tr>
-    <tr>
   </tbody>
 </table>
 
@@ -320,7 +321,7 @@
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>getSheetId()</code></td>
       <td style="padding: 10px; border: 1px solid #ddd; background-color: #fff9c4; color: #b78103; font-weight: bold; text-align: center;">Обмежено</td>
-      <td style="padding: 10px; border: 1px solid #ddd;">Повертає ідентифікатор аркуша! ЗАУВАЖТЕ! Створенний аркуш буде отримує ідентифікатор всередині емулятора, і ніяк не синхронізується з ніякими зовнішніми сервісами.</td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Повертає ідентифікатор аркуша! ЗАУВАЖТЕ! Створений аркуш отримує ідентифікатор всередині емулятора, і ніяк не синхронізується з ніякими зовнішніми сервісами.</td>
     </tr>
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>getIndex()</code></td>
@@ -345,12 +346,12 @@
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>deleteColumn()</code></td>
       <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-      <td style="padding: 10px; border: 1px solid #ddd;">Видаляє вказану колонку чи колонки, та зсуває вліво всі колонки які були праворуч від видаленої. Функція повністю трансакційна.</td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Видаляє вказану колонку чи колонки та зсуває вліво всі колонки, які були праворуч від видаленої. Функція повністю трансакційна.</td>
     </tr>
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>deleteRows()</code></td>
       <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-      <td style="padding: 10px; border: 1px solid #ddd;">Видаляє вказаний рядок чи рядки, та зсуває вверх всі рядки які були нижче від видаленего. Функція повністю трансакційна.</td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Видаляє вказаний рядок чи рядки та зсуває вверх всі рядки, які були нижче від видаленого. Функція повністю трансакційна.</td>
     </tr>
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>clearContents()</code></td>
@@ -360,7 +361,7 @@
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>insertColumns()</code></td>
       <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-      <td style="padding: 10px; border: 1px solid #ddd;">Зсуває колонки у заданому індексу, і на певну кількість колонок. У самій бази данних записи без даних не існують, тому емулятор лише зсуває колонки вправо.</td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Зсуває колонки у заданому індексі на певну кількість колонок. У самій базі даних записи без даних не існують, тому емулятор лише зсуває колонки вправо.</td>
     </tr>
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>getRange()</code></td>
@@ -370,7 +371,7 @@
     <tr>
       <td style="padding: 10px; border: 1px solid #ddd;"><code>moveColumns()</code></td>
       <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-      <td style="padding: 10px; border: 1px solid #ddd;">Переміщає колонки у нове заданий індекс.</td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Переміщає колонки у новий заданий індекс.</td>
     </tr>
   </tbody>
 </table>
@@ -416,7 +417,7 @@
       <tr>
         <td style="padding: 10px; border: 1px solid #ddd;"><code>getValue()</code></td>
         <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-        <td style="padding: 10px; border: 1px solid #ddd;">Повертає значення з правого лівого кута діапазону.</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">Повертає значення з верхнього лівого кута діапазону.</td>
       </tr>
       <tr>
         <td style="padding: 10px; border: 1px solid #ddd;"><code>getValues()</code></td>
@@ -426,7 +427,7 @@
       <tr>
         <td style="padding: 10px; border: 1px solid #ddd;"><code>setValues()</code></td>
         <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-        <td style="padding: 10px; border: 1px solid #ddd;">Вставляє або замінняє дані у діапазоні з матриці зі значеннями.</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">Вставляє або замінює дані у діапазоні з матриці зі значеннями.</td>
       </tr>
   </tbody>
 </table>
@@ -468,7 +469,7 @@
       <tr>
         <td style="padding: 10px; border: 1px solid #ddd;"><code>getScriptLock()</code></td>
         <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-        <td style="padding: 10px; border: 1px solid #ddd;">Повертає блок об'єкт (Lock).</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">Повертає об'єкт блокування (Lock).</td>
       </tr>
   </tbody>
 </table>
@@ -489,17 +490,17 @@
       <tr>
         <td style="padding: 10px; border: 1px solid #ddd;"><code>waitLock()</code></td>
         <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-        <td style="padding: 10px; border: 1px solid #ddd;">Очікує поки зможе взяти блокування, якщо таймаут пройде, викине помилку.</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">Очікує, поки зможе взяти блокування; якщо таймаут мине, викине помилку.</td>
       </tr>
       <tr>
         <td style="padding: 10px; border: 1px solid #ddd;"><code>releaseLock()</code></td>
         <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-        <td style="padding: 10px; border: 1px solid #ddd;">Відпускає блокування, лише у випадку якщо цей потік брав блокування.</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">Відпускає блокування лише у випадку, якщо цей потік брав блокування.</td>
       </tr>
       <tr>
         <td style="padding: 10px; border: 1px solid #ddd;"><code>hasLock()</code></td>
         <td style="padding: 10px; border: 1px solid #ddd; background-color: #c8e6c9; color: #256029; font-weight: bold; text-align: center;">Повністю</td>
-        <td style="padding: 10px; border: 1px solid #ddd;">Перевіряє чи цей потік має блокування.</td>
+        <td style="padding: 10px; border: 1px solid #ddd;">Перевіряє, чи цей потік має блокування.</td>
       </tr>
   </tbody>
 </table>
