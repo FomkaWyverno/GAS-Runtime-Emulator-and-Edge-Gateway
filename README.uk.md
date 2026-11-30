@@ -4,6 +4,15 @@
 
 Гібридне середовище виконання Google Apps Script (GAS) на Node.js / TypeScript. Проєкт поєднує локальну емуляцію синхронного API, двосторонню синхронізацію з Google Sheets / MySQL та інтеграцію з Cloudflare для маршрутизації Webhook-запитів.
 
+## Технологічний стек
+
+- **Мова та рантайм:** TypeScript, Node.js (ESM), пісочниця Node.js `vm`
+- **Збірка та інструменти:** `tsup`, `tsx`, `tsc-alias`, `cpx`
+- **База даних та хмарні API:** MySQL (`mysql2`), Google Sheets API (`googleapis`)
+- **Синхронна емуляція:** `synckit`, `sync-fetch`
+- **Edge-маршрутизація:** Cloudflare Workers, Cloudflare Tunnel, `wrangler`
+- **Тестування:** Jest (`ts-jest`), Vitest (`@cloudflare/vitest-pool-workers`)
+
 ## Проблема та рішення
 
 Офіційне хмарне середовище Google Apps Script має суворі обмеження: ліміти часу виконання, обмежену кількість API-запитів та відсутність зручного локального тестування/дебагу.

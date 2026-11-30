@@ -4,6 +4,15 @@
 
 A hybrid Google Apps Script (GAS) runtime environment built with Node.js / TypeScript. The project combines local synchronous API emulation, bidirectional synchronization between Google Sheets and MySQL, and Cloudflare integration for webhook routing.
 
+## Tech Stack
+
+- **Language & Runtime:** TypeScript, Node.js (ESM), Node.js `vm` sandbox
+- **Build & Tooling:** `tsup`, `tsx`, `tsc-alias`, `cpx`
+- **Database & Cloud APIs:** MySQL (`mysql2`), Google Sheets API (`googleapis`)
+- **Synchronous Emulation:** `synckit`, `sync-fetch`
+- **Edge Routing:** Cloudflare Workers, Cloudflare Tunnel, `wrangler`
+- **Testing:** Jest (`ts-jest`), Vitest (`@cloudflare/vitest-pool-workers`)
+
 ## Problem and Solution
 
 The official Google Apps Script cloud environment enforces strict constraints: execution time limits, capped API request quotas, and no convenient local testing or debugging workflow.
